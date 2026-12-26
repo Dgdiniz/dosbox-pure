@@ -2914,7 +2914,11 @@ static voodoo_state *v;
 
 enum VoodoPerf : UINT8
 {
+	#ifndef __EMSCRIPTEN__
 	V_PERFFLAG_MULTITHREAD = 0x1,
+	#else
+	V_PERFFLAG_MULTITHREAD = 0x0, // a browser starts a thread from its page, which is waiting for this frame: it would never start
+	#endif
 	V_PERFFLAG_LOWQUALITY = 0x2,
 	#ifdef C_DBP_ENABLE_VOODOO_OPENGL
 	V_PERFFLAG_OPENGL = 0x4,
