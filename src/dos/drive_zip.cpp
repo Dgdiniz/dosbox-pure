@@ -2019,6 +2019,16 @@ DOS_Drive* zipDrive::MountWithDependencies(const char* path, std::string*& error
 	return Local::Open({path, NULL, NULL}, error_msg, enable_crc_check, enter_solo_root_dir);
 }
 
+bool zipDrive::HasEntry(const char* path, bool (*match)(const char* name))
+{
+	FILE* zip_file_h = fopen_wrap(path, "rb");
+	if (!zip_file_h) return false;
+	zipDriveImpl zip(new rawFile(zip_file_h, false), false, false);
+	for (Zip_Entry* e : zip.root.entries) if (match(e->name)) return true;
+	for (Zip_Directory* dir : zip.directories) for (Zip_Entry* e : dir->entries) if (match(e->name)) return true;
+	return false;
+}
+
 zipDrive::zipDrive(DOS_File* zip, bool enable_crc_check) : impl(new zipDriveImpl(zip, enable_crc_check, false))
 {
 	label.SetLabel("ZIP", false, true);

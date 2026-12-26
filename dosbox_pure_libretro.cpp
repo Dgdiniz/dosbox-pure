@@ -3069,6 +3069,16 @@ void retro_init(void) //#3
 	set_variables();
 }
 
+#ifdef __EMSCRIPTEN__
+// Whether a file, by its name, runs on the 3dfx card under DOS: the card's own driver (GLIDE2X.OVL, GLIDE3X.DXE),
+// or a program or a batch file made for it (3DFX.EXE, D2_3DFX.EXE). A DLL is for Windows.
+static bool DBP_IsFor3dfx(const char* name)
+{
+	if (strstr(name, ".DLL")) return false;
+	return strstr(name, "3DFX") || !strncmp(name, "GLIDE2", 6) || !strncmp(name, "GLIDE3", 6) || !strncmp(name, "GLIDE.", 6);
+}
+#endif
+
 bool retro_load_game(const struct retro_game_info *info) //#4
 {
 	#ifndef DBP_STANDALONE
@@ -3083,6 +3093,11 @@ bool retro_load_game(const struct retro_game_info *info) //#4
 	environ_cb(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS, &support_achievements);
 
 	const char* voodoo_perf = DBP_Option::Get(DBP_Option::voodoo_perf);
+	#ifdef __EMSCRIPTEN__
+	// In a browser every picture goes through the graphics card once it is asked for, those of a game that has no use for it too, and
+	// the page then draws each of them again. So auto asks for it only when the content brings a version of its game for the 3dfx card.
+	if (voodoo_perf[0] == 'a' && !(info && info->path && zipDrive::HasEntry(info->path, DBP_IsFor3dfx))) voodoo_perf = "0";
+	#endif
 	#else
 	const char* voodoo_perf = "auto"; // standalone always uses OpenGL rendering
 	#endif
